@@ -16,6 +16,7 @@ function parseIPv4(value) {
 export function parseIpAddress(raw) {
   const value = String(raw || '').trim().toLowerCase().split('%')[0]
   if (!value || value.length > 64) throw new Error('Invalid IP address')
+  if (value.startsWith('::ffff:') && value.slice(7).includes('.')) return parseIPv4(value.slice(7))
   if (!value.includes(':')) return parseIPv4(value)
 
   let source = value
@@ -144,10 +145,11 @@ export function evaluateAiEnginePolicy(policy, sample, now = Date.now()) {
   const countryAllowed = (policy.allowed_countries || []).includes(country)
   const subdivisionAllowed = (policy.allowed_subdivisions || []).includes(subdivision)
 
-  if (policy.geo_mode === 'blocklist' && (countryBlocked || subdivisionBlocked)) {
+  const geoAvailable = sample?.geoAvailable !== false
+  if (geoAvailable && policy.geo_mode === 'blocklist' && (countryBlocked || subdivisionBlocked)) {
     return { decision: 'block', reason: countryBlocked ? 'country_blocklist' : 'subdivision_blocklist' }
   }
-  if (policy.geo_mode === 'allowlist' && !(countryAllowed || subdivisionAllowed)) {
+  if (geoAvailable && policy.geo_mode === 'allowlist' && !(countryAllowed || subdivisionAllowed)) {
     return { decision: 'block', reason: 'not_in_allowlist' }
   }
   const requestedScope = sample?.scope === 'api' ? 'api' : 'website'
