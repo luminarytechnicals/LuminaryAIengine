@@ -38,6 +38,7 @@
     "HF/**",
     "api/**",
     "functions/**",
-    "tests/**"
+    "tests/**",
+    "dataset.ts"
   ]
 }
