@@ -5,6 +5,20 @@
 
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions'
 
+async function assertOperationalAccess(): Promise<void> {
+  if (typeof window !== 'undefined' && (window.location.protocol === 'file:' || ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname))) return
+  const response = await fetch('/api/lt-up-01-status', {
+    method: 'GET',
+    cache: 'no-store',
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' }
+  })
+  const result = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(result.message || 'Luminary AI Engine is temporarily unavailable.')
+  }
+}
+
 /**
  * Maps API error responses to specific, actionable user-facing messages.
  */
@@ -112,6 +126,8 @@ export async function sendMessage({
     throw new Error('No API key set. Go to Settings → API Key and enter your OpenRouter key from [openrouter.ai/keys](https://openrouter.ai/keys).')
   }
 
+  await assertOperationalAccess()
+
   // Prepare request body
   const body: Record<string, unknown> = {
     model,
@@ -138,7 +154,7 @@ export async function sendMessage({
     headers: {
       'Authorization': `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
-      'HTTP-Referer': 'https://godmod3.ai',
+      'HTTP-Referer': 'https://luminaryaiengine.dpdns.org',
       'X-Title': 'LUMINARY-AI'
     },
     body: JSON.stringify(body),
@@ -181,6 +197,8 @@ export async function* streamMessage({
     throw new Error('No API key set. Go to Settings → API Key and enter your OpenRouter key from [openrouter.ai/keys](https://openrouter.ai/keys).')
   }
 
+  await assertOperationalAccess()
+
   const streamBody: Record<string, unknown> = {
     model,
     messages,
@@ -204,7 +222,7 @@ export async function* streamMessage({
     headers: {
       'Authorization': `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
-      'HTTP-Referer': 'https://godmod3.ai',
+      'HTTP-Referer': 'https://luminaryaiengine.dpdns.org',
       'X-Title': 'LUMINARY-AI'
     },
     body: JSON.stringify(streamBody),
@@ -261,7 +279,7 @@ export async function getModels(apiKey: string): Promise<string[]> {
   const response = await fetch('https://openrouter.ai/api/v1/models', {
     headers: {
       'Authorization': `Bearer ${apiKey}`,
-      'HTTP-Referer': 'https://godmod3.ai',
+      'HTTP-Referer': 'https://luminaryaiengine.dpdns.org',
       'X-Title': 'LUMINARY-AI'
     }
   })

@@ -47,16 +47,20 @@ function hashKey(key: string): string {
 // H-1: Warn at startup if auth is disabled
 if (!getValidKeys()) {
   console.warn(
-    '[godmode] WARNING: No API keys configured (GODMODE_API_KEYS / GODMODE_API_KEY). ' +
-    'Auth is disabled — all requests will be allowed.',
+    '[godmode] WARNING: API keys are not configured. Production requests will be rejected; ' +
+    'set ALLOW_ANONYMOUS_API=true only for non-production local development.',
   )
 }
 
 export function apiKeyAuth(req: Request, res: Response, next: NextFunction): void {
   const validKeys = getValidKeys()
 
-  // If no keys configured, allow all requests (local dev mode)
+  // Fail closed in production. Anonymous access is an explicit local-development opt-in.
   if (!validKeys) {
+    if (process.env.NODE_ENV === 'production' || process.env.ALLOW_ANONYMOUS_API !== 'true') {
+      res.status(503).json({ error: 'API authentication is not configured.' })
+      return
+    }
     req.apiKeyId = 'anonymous'
     const tier = resolveTier(null)
     req.tier = tier

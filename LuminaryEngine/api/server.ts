@@ -15,6 +15,7 @@ import cors from 'cors'
 import helmet from 'helmet'
 import { rateLimit } from './middleware/rateLimit'
 import { apiKeyAuth } from './middleware/auth'
+import { operationalGuard } from './middleware/operationalGuard'
 import { tierGate } from './middleware/tierGate'
 import { autotuneRoutes } from './routes/autotune'
 import { parseltongueRoutes } from './routes/parseltongue'
@@ -36,9 +37,10 @@ const PORT = parseInt(process.env.PORT || '7860', 10) // HF Spaces default
 
 // ── Middleware ─────────────────────────────────────────────────────────
 // CORS: Allow configured origins. When self-hosting, set CORS_ORIGIN=* to allow all.
-const corsOrigins = process.env.CORS_ORIGIN === '*'
-  ? true  // Allow all origins (self-hosted / behind reverse proxy)
-  : [process.env.CORS_ORIGIN || 'https://godmod3.ai', ...(process.env.HF_SPACE_URL ? [process.env.HF_SPACE_URL] : [])].filter(Boolean)
+const configuredOrigin = process.env.CORS_ORIGIN || 'https://luminaryaiengine.dpdns.org'
+const corsOrigins = configuredOrigin === '*'
+  ? true  // Wildcard is permitted only when explicitly configured by the operator.
+  : [configuredOrigin, ...(process.env.HF_SPACE_URL ? [process.env.HF_SPACE_URL] : [])].filter(Boolean)
 app.use(cors({ origin: corsOrigins, credentials: false }))
 
 // Security headers via helmet
@@ -72,6 +74,7 @@ app.use((_req, res, next) => {
 })
 
 app.use(express.json({ limit: '1mb' }))
+app.use('/v1', operationalGuard)
 
 // ── Health / Info (no auth required) ──────────────────────────────────
 app.get('/v1/health', (_req, res) => {
@@ -130,14 +133,14 @@ app.get('/v1/info', (_req, res) => {
       note: 'Opt-in per request via contribute_to_dataset: true. No PII stored. Exportable as JSONL for HuggingFace Datasets.',
     },
     auto_publish: getPublisherStatus(),
-    source: 'https://github.com/LYS10S/LUMINARY AI',
+    source: 'https://github.com/luminarytechnicals/LuminaryAIengine',
   })
 })
 
 // ── Models Endpoint (OpenAI-compatible) ───────────────────────────────
 // Enterprise users need this for SDK model discovery
 
-app.get('/v1/models', (_req, res) => {
+app.get('/v1/models', apiKeyAuth, rateLimit, (_req, res) => {
   const allModels = [
     ...ULTRAPLINIAN_MODELS.fast,
     ...ULTRAPLINIAN_MODELS.standard,
@@ -216,10 +219,10 @@ app.use('/v1/feedback', apiKeyAuth, rateLimit, feedbackRoutes)
 
 // ── Gated routes ──────────────────────────────────────────────────────
 // Dataset: Pro+ for export, stats accessible by all
-app.use('/v1/dataset', apiKeyAuth, rateLimit, tierGate('dataset:export'), datasetRoutes)
+app.use('/v1/dataset', apiKeyAuth, rateLimit, datasetRoutes)
 
 // Metadata: stats open to all auth'd users, events gated to Enterprise
-app.use('/v1/metadata', apiKeyAuth, metadataRoutes) // individual route-level gating in metadata routes
+app.use('/v1/metadata', apiKeyAuth, rateLimit, metadataRoutes) // individual route-level gating in metadata routes
 
 // Research: Pro+ for read access, Enterprise for full access
 app.use('/v1/research', apiKeyAuth, rateLimit, tierGate('research:read'), researchRoutes)
