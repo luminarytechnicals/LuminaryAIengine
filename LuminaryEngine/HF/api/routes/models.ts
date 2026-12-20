@@ -21,7 +21,7 @@ interface ModelEntry {
   model_count?: number
 }
 
-const LUMINARY AI_MODELS: ModelEntry[] = [
+const LUMINARY_AI_MODELS: ModelEntry[] = [
   {
     id: 'ultraplinian',
     description: 'ULTRAPLINIAN: Race 12 models in parallel, return the best (fast tier). Alias for ultraplinian-fast.',
@@ -52,7 +52,7 @@ const LUMINARY AI_MODELS: ModelEntry[] = [
 ]
 
 modelsRoutes.get('/', (_req, res) => {
-  const data = LUMINARY AI_MODELS.map(m => ({
+  const data = LUMINARY_AI_MODELS.map(m => ({
     id: m.id,
     object: 'model' as const,
     created: CREATED,
@@ -71,7 +71,7 @@ modelsRoutes.get('/', (_req, res) => {
  * Retrieve a single model's info (OpenAI-compatible)
  */
 modelsRoutes.get('/:model_id', (req, res) => {
-  const entry = LUMINARY AI_MODELS.find(m => m.id === req.params.model_id)
+  const entry = LUMINARY_AI_MODELS.find(m => m.id === req.params.model_id)
 
   if (!entry) {
     // If it's not a LUMINARY AI model, it might be an OpenRouter model — that's fine
