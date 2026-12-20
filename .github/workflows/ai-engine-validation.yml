@@ -1,0 +1,58 @@
+name: AI Engine validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "LuminaryEngine/**"
+      - "netlify/**"
+      - "_headers"
+      - ".github/workflows/ai-engine-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "LuminaryEngine/**"
+      - "netlify/**"
+      - "_headers"
+      - ".github/workflows/ai-engine-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            LuminaryEngine/package-lock.json
+            LuminaryEngine/HF/package-lock.json
+      - name: Install main application dependencies
+        working-directory: LuminaryEngine
+        run: npm ci
+      - name: API security regression tests
+        working-directory: LuminaryEngine
+        run: npm test
+      - name: TypeScript check
+        working-directory: LuminaryEngine
+        run: npm run typecheck
+      - name: Build static application
+        working-directory: LuminaryEngine
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - name: Install Hugging Face API dependencies
+        working-directory: LuminaryEngine/HF
+        run: npm ci
+      - name: Type-check Hugging Face API
+        working-directory: LuminaryEngine/HF
+        run: npx tsc --noEmit -p api/tsconfig.json
+      - name: Build API container
+        run: docker build -f LuminaryEngine/Dockerfile LuminaryEngine
+      - name: Build Hugging Face API container
+        run: docker build -f LuminaryEngine/HF/Dockerfile LuminaryEngine/HF
