@@ -91,8 +91,8 @@ export function normalizeAiEnginePolicy(input, previous = {}) {
   const geoMode = input.geo_mode ?? previous.geo_mode ?? 'disabled'
   if (!['website', 'api', 'all'].includes(scope)) throw new Error('Invalid maintenance scope')
   if (!['disabled', 'blocklist', 'allowlist'].includes(geoMode)) throw new Error('Invalid regional access mode')
-  const startsAt = validDate(input.starts_at ?? previous.starts_at, 'maintenance start time')
-  const endsAt = validDate(input.ends_at ?? previous.ends_at, 'maintenance end time')
+  const startsAt = validDate(Object.prototype.hasOwnProperty.call(input, 'starts_at') ? input.starts_at : previous.starts_at, 'maintenance start time')
+  const endsAt = validDate(Object.prototype.hasOwnProperty.call(input, 'ends_at') ? input.ends_at : previous.ends_at, 'maintenance end time')
   if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) throw new Error('Maintenance end must be after its start')
   const message = String(input.maintenance_message ?? previous.maintenance_message ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 500)
   if (message.length < 3) throw new Error('Maintenance message must be at least 3 characters')
@@ -139,6 +139,7 @@ export function evaluateAiEnginePolicy(policy, sample, now = Date.now()) {
 
   const ipRules = (policy.ip_rules || []).filter(rule => notExpired(rule.expires_at) && ip && cidrContains(rule.cidr, ip))
   if (ipRules.some(rule => rule.action === 'block')) return { decision: 'block', reason: 'ip_rule' }
+  if (ipRules.some(rule => rule.action === 'allow')) return { decision: 'allow', reason: 'ip_allow_rule' }
 
   const countryBlocked = (policy.blocked_countries || []).includes(country)
   const subdivisionBlocked = (policy.blocked_subdivisions || []).includes(subdivision)
@@ -149,6 +150,7 @@ export function evaluateAiEnginePolicy(policy, sample, now = Date.now()) {
   if (geoAvailable && policy.geo_mode === 'blocklist' && (countryBlocked || subdivisionBlocked)) {
     return { decision: 'block', reason: countryBlocked ? 'country_blocklist' : 'subdivision_blocklist' }
   }
+  if (policy.geo_mode === 'allowlist' && !geoAvailable) return { decision: 'block', reason: 'geo_unavailable' }
   if (geoAvailable && policy.geo_mode === 'allowlist' && !(countryAllowed || subdivisionAllowed)) {
     return { decision: 'block', reason: 'not_in_allowlist' }
   }
@@ -159,6 +161,5 @@ export function evaluateAiEnginePolicy(policy, sample, now = Date.now()) {
   if (policy.maintenance_enabled && scopeMatches && hasStarted && hasNotEnded) {
     return { decision: 'maintenance', reason: 'maintenance', message: policy.maintenance_message, scope: policy.maintenance_scope }
   }
-  if (ipRules.some(rule => rule.action === 'allow')) return { decision: 'allow', reason: 'ip_allow_rule' }
   return { decision: 'allow', reason: 'policy_permitted' }
 }
