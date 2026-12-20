@@ -140,7 +140,7 @@ app.get('/v1/info', (_req, res) => {
 // ── Models Endpoint (OpenAI-compatible) ───────────────────────────────
 // Enterprise users need this for SDK model discovery
 
-app.get('/v1/models', (_req, res) => {
+app.get('/v1/models', apiKeyAuth, rateLimit, (_req, res) => {
   const allModels = [
     ...ULTRAPLINIAN_MODELS.fast,
     ...ULTRAPLINIAN_MODELS.standard,
