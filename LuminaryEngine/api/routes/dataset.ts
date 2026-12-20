@@ -8,7 +8,7 @@
 
 import { Router } from 'express'
 import { tierGate } from '../middleware/tierGate'
-import { getDataset, getDatasetStats, deleteEntry } from '../lib/dataset'
+import { getDataset, getDatasetStats } from '../lib/dataset'
 
 export const datasetRoutes = Router()
 
@@ -47,13 +47,8 @@ datasetRoutes.get('/export', tierGate('dataset:export'), (req, res, next) => {
   }
 })
 
-datasetRoutes.delete('/:id', (req, res) => {
-  const { id } = req.params
-  const deleted = deleteEntry(id)
-
-  if (deleted) {
-    res.json({ deleted: true, id })
-  } else {
-    res.status(404).json({ error: 'Entry not found', id })
-  }
+// Dataset records do not currently carry a verifiable submitting-key owner.
+// Deletion is intentionally disabled until ownership-aware consent records exist.
+datasetRoutes.delete('/:id', (_req, res) => {
+  res.status(403).json({ error: 'Dataset deletion is temporarily unavailable until record ownership can be verified.' })
 })
