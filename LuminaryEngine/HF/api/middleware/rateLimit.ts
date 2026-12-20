@@ -101,7 +101,7 @@ export function rateLimit(req: Request, res: Response, next: NextFunction): void
   // Set rate limit headers
   const totalRemaining = totalLimit > 0 ? totalLimit - bucket.totalRequests : Infinity
   res.setHeader('X-RateLimit-Limit-Total', totalLimit > 0 ? totalLimit : 'unlimited')
-  res.setHeader('X-RateLimit-Remaining-Total', TOTAL_LIMIT > 0 ? totalRemaining : 'unlimited')
+  res.setHeader('X-RateLimit-Remaining-Total', totalLimit > 0 ? totalRemaining : 'unlimited')
   res.setHeader('X-RateLimit-Limit-Minute', minuteLimit)
   res.setHeader('X-RateLimit-Remaining-Minute', minuteLimit - bucket.minuteRequests.length)
   res.setHeader('X-RateLimit-Limit-Day', dayLimit)
