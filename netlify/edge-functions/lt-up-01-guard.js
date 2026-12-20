@@ -52,7 +52,8 @@ export default async function ltUp01Guard(request, context) {
     if (statusProbe) return Response.json({ status: "ok", enforcement: false }, { headers: { "cache-control": "no-store" } });
     return;
   }
-  const apiRequest = new URL(request.url).pathname.startsWith("/v1/") || statusProbe;
+  const requestPath = new URL(request.url).pathname;
+  const apiRequest = requestPath.startsWith("/v1/") || requestPath.startsWith("/api/");
   let policy;
   try {
     policy = await readPolicy();
