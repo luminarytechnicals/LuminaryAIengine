@@ -5137,6 +5137,9 @@
     async function openRouterFetch(url, options = {}) {
       const requestUrl = typeof url === 'string' ? url : (url && url.url) || '';
       if (!requestUrl.includes('openrouter.ai/api/v1/chat/completions')) return fetch(url, options);
+      const accessResponse = await fetch('/api/lt-up-01-status', { method: 'GET', cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' } });
+      const accessResult = await accessResponse.json().catch(() => ({}));
+      if (!accessResponse.ok) throw new Error(accessResult.message || 'Luminary AI Engine is temporarily unavailable.');
       let body = options.body;
       if (typeof body === 'string') {
         try { body = JSON.parse(body); } catch (_) { return fetch(url, options); }
