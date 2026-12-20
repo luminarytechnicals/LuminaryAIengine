@@ -84,7 +84,7 @@ export default async function ltUp01Guard(request, context) {
     );
     return new Response("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Access restricted | Luminary AI Engine</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080d18;color:#eef2ff;font:16px/1.6 system-ui,sans-serif}.card{max-width:620px;margin:24px;padding:44px;border:1px solid #28364d;border-radius:18px;background:#101a2b}p{color:#bdc8db}</style></head><body><main class=\"card\"><h1>Access restricted</h1><p>Access to Luminary AI Engine is not available from this network or region.</p></main></body></html>", { status: 403, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
   }
-  if (statusProbe) return Response.json({ status: "ok", enforcement: true, revision: policy.revision || null }, { headers: { "cache-control": "no-store" } });
+  if (statusProbe) return Response.json({ status: "ok", enforcement: true, preview_only: policy.preview_only === true, effective_enforcement: policy.preview_only !== true, revision: policy.revision || null }, { headers: { "cache-control": "no-store" } });
   return;
 }
 
