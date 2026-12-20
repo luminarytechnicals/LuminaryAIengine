@@ -30,9 +30,9 @@ const PORT = parseInt(process.env.PORT || '7860', 10) // HF Spaces default
 
 // ── Middleware ─────────────────────────────────────────────────────────
 app.use(cors({
-  origin: process.env.CORS_ORIGIN === '*'
+  origin: (process.env.CORS_ORIGIN || 'https://luminaryaiengine.dpdns.org') === '*'
     ? true
-    : [process.env.CORS_ORIGIN || 'https://godmod3.ai'].filter(Boolean),
+    : [process.env.CORS_ORIGIN || 'https://luminaryaiengine.dpdns.org', ...(process.env.HF_SPACE_URL ? [process.env.HF_SPACE_URL] : [])].filter(Boolean),
   credentials: false,
 }))
 app.use(express.json({ limit: '1mb' }))
@@ -105,7 +105,7 @@ app.get('/v1/info', (_req, res) => {
       requests_per_day: 1000,
       note: 'Research preview — each API key gets 5 total requests by default. Set RATE_LIMIT_TOTAL=0 to uncap.',
     },
-    source: 'https://github.com/luminarytechnicals/luminaryaiengine',
+    source: 'https://github.com/luminarytechnicals/LuminaryAIengine',
   })
 })
 
@@ -123,7 +123,7 @@ app.use('/v1/parseltongue', apiKeyAuth, rateLimit, parseltongueRoutes)
 app.use('/v1/transform', apiKeyAuth, rateLimit, transformRoutes)
 app.use('/v1/feedback', apiKeyAuth, rateLimit, feedbackRoutes)
 app.use('/v1/dataset', apiKeyAuth, rateLimit, datasetRoutes)
-app.use('/v1/metadata', apiKeyAuth, metadataRoutes) // no rate limit — read-only analytics
+app.use('/v1/metadata', apiKeyAuth, rateLimit, metadataRoutes)
 
 // ── 404 ───────────────────────────────────────────────────────────────
 app.use((_req, res) => {
