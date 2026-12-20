@@ -14,6 +14,7 @@ import cors from 'cors'
 import path from 'path'
 import { rateLimit } from './middleware/rateLimit'
 import { apiKeyAuth } from './middleware/auth'
+import { operationalGuard } from './middleware/operationalGuard'
 import { autotuneRoutes } from './routes/autotune'
 import { parseltongueRoutes } from './routes/parseltongue'
 import { transformRoutes } from './routes/transform'
@@ -36,6 +37,7 @@ app.use(cors({
   credentials: false,
 }))
 app.use(express.json({ limit: '1mb' }))
+app.use('/v1', operationalGuard)
 
 // ── Static UI ─────────────────────────────────────────────────────────
 app.use(express.static(path.join(__dirname, 'public')))
