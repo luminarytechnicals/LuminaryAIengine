@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM"],
+    "types": ["node"],
+    "incremental": false
+  },
+  "include": [
+    "api/lib/ai-engine-policy.d.mts",
+    "api/middleware/operationalGuard.ts",
+    "HF/api/lib/ai-engine-policy.d.mts",
+    "HF/api/lib/tiers.ts",
+    "HF/api/middleware/auth.ts",
+    "HF/api/middleware/tierGate.ts",
+    "HF/api/middleware/operationalGuard.ts",
+    "tests/*.test.ts"
+  ],
+  "exclude": ["node_modules", "HF/dist"]
+}
