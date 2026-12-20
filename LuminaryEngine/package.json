@@ -12,7 +12,7 @@
     "api": "tsx api/server.ts",
     "api:dev": "tsx watch api/server.ts",
     "test": "tsx --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit -p tsconfig.control-plane.json"
   },
   "dependencies": {
     "cors": "^2.8.6",
