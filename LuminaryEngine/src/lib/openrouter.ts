@@ -6,6 +6,7 @@
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions'
 
 async function assertOperationalAccess(): Promise<void> {
+  if (typeof window !== 'undefined' && (window.location.protocol === 'file:' || ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname))) return
   const response = await fetch('/api/lt-up-01-status', {
     method: 'GET',
     cache: 'no-store',
