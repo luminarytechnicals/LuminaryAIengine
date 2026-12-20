@@ -64,25 +64,35 @@ export default async function ltUp01Guard(request, context) {
     );
   }
 
-  const result = evaluateAiEnginePolicy(policy, {
-    scope: apiRequest ? "api" : "website",
+  const visitor = {
     country: context.geo.country?.code || "",
     subdivision: context.geo.subdivision?.code
       ? (context.geo.subdivision.code.includes("-") ? context.geo.subdivision.code : (context.geo.country?.code || "") + "-" + context.geo.subdivision.code)
       : "",
     geoAvailable: Boolean(context.geo.country?.code),
     ip: context.ip || "",
-  });
+  };
+  const evaluateScope = scope => evaluateAiEnginePolicy(policy, { ...visitor, scope });
+
+  // The in-app preflight covers already-open tabs. Evaluate both scopes so
+  // website-only maintenance and API-only maintenance both stop new model
+  // generations from an updated Luminary AI Engine client.
+  const results = statusProbe
+    ? [evaluateScope("website"), evaluateScope("api")]
+    : [evaluateScope(apiRequest ? "api" : "website")];
+  const result = results.find(item => item.decision === "block") ||
+    results.find(item => item.decision === "maintenance") ||
+    results[0];
 
   if (result.decision === "maintenance") {
-    return maintenanceResponse(result.message || "Luminary AI Engine is temporarily unavailable while maintenance is in progress.", apiRequest);
+    return maintenanceResponse(result.message || "Luminary AI Engine is temporarily unavailable while maintenance is in progress.", apiRequest || statusProbe);
   }
   if (result.decision === "block") {
-    if (apiRequest) return Response.json(
+    if (apiRequest || statusProbe) return Response.json(
       { error: "access_restricted", message: "Access to Luminary AI Engine is not available from this network or region." },
       { status: 403, headers: { "cache-control": "no-store" } },
     );
-    return new Response("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Access restricted | Luminary AI Engine</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080d18;color:#eef2ff;font:16px/1.6 system-ui,sans-serif}.card{max-width:620px;margin:24px;padding:44px;border:1px solid #28364d;border-radius:18px;background:#101a2b}p{color:#bdc8db}</style></head><body><main class=\"card\"><h1>Access restricted</h1><p>Access to Luminary AI Engine is not available from this network or region.</p></main></body></html>", { status: 403, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    return new Response("<!doctype html><html lang=\\\"en\\\"><head><meta charset=\\\"utf-8\\\"><meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1\\\"><title>Access restricted | Luminary AI Engine</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080d18;color:#eef2ff;font:16px/1.6 system-ui,sans-serif}.card{max-width:620px;margin:24px;padding:44px;border:1px solid #28364d;border-radius:18px;background:#101a2b}p{color:#bdc8db}</style></head><body><main class=\\\"card\\\"><h1>Access restricted</h1><p>Access to Luminary AI Engine is not available from this network or region.</p></main></body></html>", { status: 403, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
   }
   if (statusProbe) return Response.json({ status: "ok", enforcement: true, preview_only: policy.preview_only === true, effective_enforcement: policy.preview_only !== true, revision: policy.revision || null }, { headers: { "cache-control": "no-store" } });
   return;
