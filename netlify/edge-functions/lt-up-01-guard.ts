@@ -62,7 +62,10 @@ export default async function ltUp01Guard(request: Request, context: Context): P
   const result = evaluateAiEnginePolicy(policy, {
     scope: apiRequest ? "api" : "website",
     country: context.geo.country?.code || "",
-    subdivision: context.geo.subdivision?.code || "",
+    subdivision: context.geo.subdivision?.code
+      ? (context.geo.subdivision.code.includes("-") ? context.geo.subdivision.code : (context.geo.country?.code || "") + "-" + context.geo.subdivision.code)
+      : "",
+    geoAvailable: Boolean(context.geo.country?.code),
     ip: context.ip || "",
   });
 
