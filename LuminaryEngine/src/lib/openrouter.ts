@@ -279,7 +279,7 @@ export async function getModels(apiKey: string): Promise<string[]> {
   const response = await fetch('https://openrouter.ai/api/v1/models', {
     headers: {
       'Authorization': `Bearer ${apiKey}`,
-      'HTTP-Referer': 'https://godmod3.ai',
+      'HTTP-Referer': 'https://luminaryaiengine.dpdns.org',
       'X-Title': 'LUMINARY-AI'
     }
   })
