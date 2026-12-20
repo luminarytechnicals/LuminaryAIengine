@@ -138,7 +138,7 @@ export async function sendMessage({
     headers: {
       'Authorization': `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
-      'HTTP-Referer': 'https://godmod3.ai',
+      'HTTP-Referer': 'https://luminaryaiengine.dpdns.org',
       'X-Title': 'LUMINARY-AI'
     },
     body: JSON.stringify(body),
