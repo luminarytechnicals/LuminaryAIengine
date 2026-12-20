@@ -8,6 +8,7 @@
 
 import { Router } from 'express'
 import { getDataset, getDatasetStats, deleteEntry } from '../lib/dataset'
+import { tierGate } from '../middleware/tierGate'
 
 export const datasetRoutes = Router()
 
@@ -15,7 +16,10 @@ datasetRoutes.get('/stats', (_req, res) => {
   res.json(getDatasetStats())
 })
 
-datasetRoutes.get('/export', (req, res) => {
+datasetRoutes.get('/export', tierGate('dataset:export'), (req, res, next) => {
+  if (req.query.format === 'jsonl') return tierGate('dataset:jsonl')(req, res, next)
+  next()
+}, (req, res) => {
   const format = req.query.format || 'json'
   const dataset = getDataset()
 
