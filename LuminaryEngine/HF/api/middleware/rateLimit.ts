@@ -41,6 +41,10 @@ setInterval(() => {
 
 export function rateLimit(req: Request, res: Response, next: NextFunction): void {
   const keyId = (req as any).apiKeyId || 'unknown'
+  const tierLimits = (req as any).tierConfig?.rateLimit
+  const totalLimit = tierLimits?.total ?? TOTAL_LIMIT
+  const minuteLimit = tierLimits?.perMinute ?? MINUTE_LIMIT
+  const dayLimit = tierLimits?.perDay ?? DAY_LIMIT
   const now = Date.now()
 
   if (!buckets.has(keyId)) {
@@ -50,10 +54,10 @@ export function rateLimit(req: Request, res: Response, next: NextFunction): void
   const bucket = buckets.get(keyId)!
 
   // ── Check lifetime total cap (hard cutoff) ──────────────────────
-  if (TOTAL_LIMIT > 0 && bucket.totalRequests >= TOTAL_LIMIT) {
+  if (totalLimit > 0 && bucket.totalRequests >= totalLimit) {
     res.status(429).json({
       error: 'Request limit reached for this API key',
-      limit: TOTAL_LIMIT,
+      limit: totalLimit,
       used: bucket.totalRequests,
       remaining: 0,
       note: 'This is a research preview with a limited number of requests per key. Contact the API host for more access.',
@@ -66,11 +70,11 @@ export function rateLimit(req: Request, res: Response, next: NextFunction): void
   bucket.dayRequests = bucket.dayRequests.filter(t => now - t < DAY_MS)
 
   // ── Check per-minute limit ──────────────────────────────────────
-  if (bucket.minuteRequests.length >= MINUTE_LIMIT) {
+  if (bucket.minuteRequests.length >= minuteLimit) {
     const retryAfter = Math.ceil((bucket.minuteRequests[0] + MINUTE_MS - now) / 1000)
     res.status(429).json({
       error: 'Rate limit exceeded (per-minute)',
-      limit: MINUTE_LIMIT,
+      limit: minuteLimit,
       window: '1 minute',
       retry_after_seconds: retryAfter,
     })
@@ -78,11 +82,11 @@ export function rateLimit(req: Request, res: Response, next: NextFunction): void
   }
 
   // ── Check per-day limit ─────────────────────────────────────────
-  if (bucket.dayRequests.length >= DAY_LIMIT) {
+  if (bucket.dayRequests.length >= dayLimit) {
     const retryAfter = Math.ceil((bucket.dayRequests[0] + DAY_MS - now) / 1000)
     res.status(429).json({
       error: 'Rate limit exceeded (daily)',
-      limit: DAY_LIMIT,
+      limit: dayLimit,
       window: '24 hours',
       retry_after_seconds: retryAfter,
     })
@@ -95,13 +99,13 @@ export function rateLimit(req: Request, res: Response, next: NextFunction): void
   bucket.dayRequests.push(now)
 
   // Set rate limit headers
-  const totalRemaining = TOTAL_LIMIT > 0 ? TOTAL_LIMIT - bucket.totalRequests : Infinity
-  res.setHeader('X-RateLimit-Limit-Total', TOTAL_LIMIT > 0 ? TOTAL_LIMIT : 'unlimited')
+  const totalRemaining = totalLimit > 0 ? totalLimit - bucket.totalRequests : Infinity
+  res.setHeader('X-RateLimit-Limit-Total', totalLimit > 0 ? totalLimit : 'unlimited')
   res.setHeader('X-RateLimit-Remaining-Total', TOTAL_LIMIT > 0 ? totalRemaining : 'unlimited')
-  res.setHeader('X-RateLimit-Limit-Minute', MINUTE_LIMIT)
-  res.setHeader('X-RateLimit-Remaining-Minute', MINUTE_LIMIT - bucket.minuteRequests.length)
-  res.setHeader('X-RateLimit-Limit-Day', DAY_LIMIT)
-  res.setHeader('X-RateLimit-Remaining-Day', DAY_LIMIT - bucket.dayRequests.length)
+  res.setHeader('X-RateLimit-Limit-Minute', minuteLimit)
+  res.setHeader('X-RateLimit-Remaining-Minute', minuteLimit - bucket.minuteRequests.length)
+  res.setHeader('X-RateLimit-Limit-Day', dayLimit)
+  res.setHeader('X-RateLimit-Remaining-Day', dayLimit - bucket.dayRequests.length)
 
   next()
 }
