@@ -129,7 +129,10 @@ export function normalizeAiEnginePolicy(input, previous = {}) {
   }
 }
 
-export function evaluateAiEnginePolicy(policy, sample, now = Date.now()) {
+export function evaluateAiEnginePolicy(policy, sample, now = Date.now(), options = {}) {
+  if (policy?.preview_only === true && options.simulation !== true) {
+    return { decision: 'allow', reason: 'preview_only' }
+  }
   const country = String(sample?.country || '').trim().toUpperCase()
   const subdivision = String(sample?.subdivision || '').trim().toUpperCase()
   const ip = String(sample?.ip || '').trim()
