@@ -47,6 +47,8 @@ function maintenanceResponse(message: string, apiRequest: boolean): Response {
 }
 
 export default async function ltUp01Guard(request: Request, context: Context): Promise<Response | undefined> {
+  const path = new URL(request.url).pathname;
+  if (["/health", "/api/health", "/v1/health", "/.netlify/functions/health"].includes(path)) return;
   if (Netlify.env.get("AI_ENGINE_POLICY_ENFORCEMENT") !== "true") return;
   const apiRequest = new URL(request.url).pathname.startsWith("/v1/");
   let policy: any;
@@ -73,10 +75,11 @@ export default async function ltUp01Guard(request: Request, context: Context): P
     return maintenanceResponse(result.message || "Luminary AI Engine is temporarily unavailable while maintenance is in progress.", apiRequest);
   }
   if (result.decision === "block") {
-    return Response.json(
+    if (apiRequest) return Response.json(
       { error: "access_restricted", message: "Access to Luminary AI Engine is not available from this network or region." },
       { status: 403, headers: { "cache-control": "no-store" } },
     );
+    return new Response("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Access restricted | Luminary AI Engine</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080d18;color:#eef2ff;font:16px/1.6 system-ui,sans-serif}.card{max-width:620px;margin:24px;padding:44px;border:1px solid #28364d;border-radius:18px;background:#101a2b}p{color:#bdc8db}</style></head><body><main class=\"card\"><h1>Access restricted</h1><p>Access to Luminary AI Engine is not available from this network or region.</p></main></body></html>", { status: 403, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
   }
   return;
 }
