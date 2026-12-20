@@ -139,7 +139,7 @@ export function evaluateAiEnginePolicy(policy, sample, now = Date.now()) {
 
   const ipRules = (policy.ip_rules || []).filter(rule => notExpired(rule.expires_at) && ip && cidrContains(rule.cidr, ip))
   if (ipRules.some(rule => rule.action === 'block')) return { decision: 'block', reason: 'ip_rule' }
-  if (ipRules.some(rule => rule.action === 'allow')) return { decision: 'allow', reason: 'ip_allow_rule' }
+  const ipAllowed = ipRules.some(rule => rule.action === 'allow')
 
   const countryBlocked = (policy.blocked_countries || []).includes(country)
   const subdivisionBlocked = (policy.blocked_subdivisions || []).includes(subdivision)
@@ -147,11 +147,11 @@ export function evaluateAiEnginePolicy(policy, sample, now = Date.now()) {
   const subdivisionAllowed = (policy.allowed_subdivisions || []).includes(subdivision)
 
   const geoAvailable = sample?.geoAvailable !== false
-  if (geoAvailable && policy.geo_mode === 'blocklist' && (countryBlocked || subdivisionBlocked)) {
+  if (!ipAllowed && geoAvailable && policy.geo_mode === 'blocklist' && (countryBlocked || subdivisionBlocked)) {
     return { decision: 'block', reason: countryBlocked ? 'country_blocklist' : 'subdivision_blocklist' }
   }
-  if (policy.geo_mode === 'allowlist' && !geoAvailable) return { decision: 'block', reason: 'geo_unavailable' }
-  if (geoAvailable && policy.geo_mode === 'allowlist' && !(countryAllowed || subdivisionAllowed)) {
+  if (!ipAllowed && policy.geo_mode === 'allowlist' && !geoAvailable) return { decision: 'block', reason: 'geo_unavailable' }
+  if (!ipAllowed && geoAvailable && policy.geo_mode === 'allowlist' && !(countryAllowed || subdivisionAllowed)) {
     return { decision: 'block', reason: 'not_in_allowlist' }
   }
   const requestedScope = sample?.scope === 'api' ? 'api' : 'website'
@@ -161,5 +161,6 @@ export function evaluateAiEnginePolicy(policy, sample, now = Date.now()) {
   if (policy.maintenance_enabled && scopeMatches && hasStarted && hasNotEnded) {
     return { decision: 'maintenance', reason: 'maintenance', message: policy.maintenance_message, scope: policy.maintenance_scope }
   }
+  if (ipAllowed) return { decision: 'allow', reason: 'ip_allow_rule' }
   return { decision: 'allow', reason: 'policy_permitted' }
 }
