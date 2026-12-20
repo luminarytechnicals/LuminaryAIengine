@@ -15,6 +15,7 @@ import cors from 'cors'
 import helmet from 'helmet'
 import { rateLimit } from './middleware/rateLimit'
 import { apiKeyAuth } from './middleware/auth'
+import { operationalGuard } from './middleware/operationalGuard'
 import { tierGate } from './middleware/tierGate'
 import { autotuneRoutes } from './routes/autotune'
 import { parseltongueRoutes } from './routes/parseltongue'
@@ -73,6 +74,7 @@ app.use((_req, res, next) => {
 })
 
 app.use(express.json({ limit: '1mb' }))
+app.use('/v1', operationalGuard)
 
 // ── Health / Info (no auth required) ──────────────────────────────────
 app.get('/v1/health', (_req, res) => {
