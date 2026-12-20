@@ -15,13 +15,13 @@ function responseHarness() {
 describe('HF API auth and tier gates', () => {
   it('fails closed in production when no API keys are configured', () => {
     const original = {
-      NODE_ENV: process.env.NODE_ENV,
+      NODE_ENV: (process.env as Record<string, string | undefined>)['NODE_ENV'],
       GODMODE_API_KEY: process.env.GODMODE_API_KEY,
       GODMODE_API_KEYS: process.env.GODMODE_API_KEYS,
       ALLOW_ANONYMOUS_API: process.env.ALLOW_ANONYMOUS_API,
     }
     try {
-      process.env.NODE_ENV = 'production'
+      (process.env as Record<string, string | undefined>)['NODE_ENV'] = 'production'
       delete process.env.GODMODE_API_KEY
       delete process.env.GODMODE_API_KEYS
       process.env.ALLOW_ANONYMOUS_API = 'true'
@@ -40,13 +40,13 @@ describe('HF API auth and tier gates', () => {
 
   it('allows explicitly enabled anonymous mode only in development', () => {
     const original = {
-      NODE_ENV: process.env.NODE_ENV,
+      NODE_ENV: (process.env as Record<string, string | undefined>)['NODE_ENV'],
       GODMODE_API_KEY: process.env.GODMODE_API_KEY,
       GODMODE_API_KEYS: process.env.GODMODE_API_KEYS,
       ALLOW_ANONYMOUS_API: process.env.ALLOW_ANONYMOUS_API,
     }
     try {
-      process.env.NODE_ENV = 'development'
+      (process.env as Record<string, string | undefined>)['NODE_ENV'] = 'development'
       delete process.env.GODMODE_API_KEY
       delete process.env.GODMODE_API_KEYS
       process.env.ALLOW_ANONYMOUS_API = 'true'
