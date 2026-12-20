@@ -35,6 +35,9 @@
   ],
   "exclude": [
     "node_modules",
-    "HF/**"
+    "HF/**",
+    "api/**",
+    "functions/**",
+    "tests/**"
   ]
 }
