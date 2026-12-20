@@ -1,0 +1,89 @@
+import type { Config, Context } from "@netlify/edge-functions";
+import { evaluateAiEnginePolicy } from "../../LuminaryEngine/api/lib/ai-engine-policy.mjs";
+
+type CachedPolicy = { value: any; fetchedAt: number };
+let lastGood: CachedPolicy | null = null;
+const CACHE_MS = 5000;
+const STALE_MS = 60_000;
+const POLICY_URL_DEFAULT = "https://hsztdhyhpzwgyrtbrjuy.supabase.co/functions/v1/central-admin?resource=ai-engine-policy";
+
+async function readPolicy(): Promise<any> {
+  const now = Date.now();
+  if (lastGood && now - lastGood.fetchedAt < CACHE_MS) return lastGood.value;
+
+  const endpoint = Netlify.env.get("AI_ENGINE_POLICY_URL") || POLICY_URL_DEFAULT;
+  const token = Netlify.env.get("AI_ENGINE_POLICY_READ_TOKEN") || "";
+  if (!token) throw new Error("AI Engine policy reader is not configured.");
+
+  try {
+    const response = await fetch(endpoint, {
+      method: "GET",
+      headers: { "x-lt-policy-reader": token, accept: "application/json" },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!response.ok) throw new Error("AI Engine policy endpoint returned " + response.status);
+    const result = await response.json();
+    if (!result || !result.policy || typeof result.policy !== "object") throw new Error("AI Engine policy response is invalid.");
+    lastGood = { value: result.policy, fetchedAt: now };
+    return result.policy;
+  } catch (error) {
+    if (lastGood && now - lastGood.fetchedAt <= STALE_MS) return lastGood.value;
+    throw error;
+  }
+}
+
+function maintenanceResponse(message: string, apiRequest: boolean): Response {
+  const safeMessage = message.replace(/[<>&"]/g, "");
+  if (apiRequest) {
+    return Response.json(
+      { error: "maintenance_mode", message: safeMessage },
+      { status: 503, headers: { "cache-control": "no-store", "retry-after": "300" } },
+    );
+  }
+  return new Response(
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Maintenance | Luminary AI Engine</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080d18;color:#eef2ff;font:16px/1.6 system-ui,sans-serif}.card{max-width:620px;margin:24px;padding:44px;border:1px solid #28364d;border-radius:18px;background:#101a2b}p{color:#bdc8db}.mark{letter-spacing:.18em;color:#d6b86a;font-size:12px}</style></head><body><main class="card"><div class="mark">LUMINARY TECHNICALS</div><h1>Under maintenance</h1><p>${safeMessage}</p><p>Please return later.</p></main></body></html>`,
+    { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "retry-after": "300" } },
+  );
+}
+
+export default async function ltUp01Guard(request: Request, context: Context): Promise<Response | undefined> {
+  if (Netlify.env.get("AI_ENGINE_POLICY_ENFORCEMENT") !== "true") return;
+  const apiRequest = new URL(request.url).pathname.startsWith("/v1/");
+  let policy: any;
+  try {
+    policy = await readPolicy();
+  } catch {
+    return Response.json(
+      { error: "operational_policy_unavailable", message: "Luminary AI Engine access controls are temporarily unavailable." },
+      { status: 503, headers: { "cache-control": "no-store", "retry-after": "60" } },
+    );
+  }
+
+  const result = evaluateAiEnginePolicy(policy, {
+    scope: apiRequest ? "api" : "website",
+    country: context.geo.country?.code || "",
+    subdivision: context.geo.subdivision?.code || "",
+    ip: context.ip || "",
+  });
+
+  if (result.decision === "maintenance") {
+    return maintenanceResponse(result.message || "Luminary AI Engine is temporarily unavailable while maintenance is in progress.", apiRequest);
+  }
+  if (result.decision === "block") {
+    return Response.json(
+      { error: "access_restricted", message: "Access to Luminary AI Engine is not available from this network or region." },
+      { status: 403, headers: { "cache-control": "no-store" } },
+    );
+  }
+  return;
+}
+
+export const config: Config = {
+  path: "/*",
+  excludedPath: [
+    "/*.js", "/*.mjs", "/*.css", "/*.map", "/*.png", "/*.jpg", "/*.jpeg", "/*.gif", "/*.webp", "/*.svg",
+    "/*.ico", "/*.woff", "/*.woff2", "/*.ttf", "/*.eot", "/*.json", "/*.txt",
+    "/assets/*", "/public/*", "/LuminaryEngine/public/*",
+    "/robots.txt", "/sitemap.xml", "/manifest.json",
+  ],
+};
